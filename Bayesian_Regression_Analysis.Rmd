@@ -1,0 +1,168 @@
+---
+title: "DSSP Final Project: Caracas Crime Rates - Bayesian BRMS Analysis"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r message=FALSE}
+library(devtools)
+library(rstan)
+library(rstanarm)
+library(brms)
+library(lme4)
+library(dplyr)
+library(haven)
+library(bayesplot)
+set.seed(1234)
+```
+
+```{r}
+# Recoded
+victims <- read.csv("Victims_Codes.csv")
+```
+
+```{r}
+# Type of Victims
+ord_1 <- brm(Victimario ~ 1, data = victims, family = cumulative)
+ord_1
+```
+
+```{r}
+# If relation between victim and murderer is a predictor of type of victim
+ord_2 <- brm(Victimario ~ 1 + Relacion, data = victims, family = cumulative)
+ord_2
+```
+
+```{r}
+# If having known the murderer is a predictor of type of victim
+ord_3 <- brm(Victimario ~ 1 + Conocido, data = victims, family = cumulative)
+ord_3
+```
+
+```{r}
+# If type of murderer is a predictor of type of victim
+ord_4 <- brm(Victimario ~ 1 + Victima, data = victims, family = cumulative)
+ord_4
+```
+
+
+```{r}
+# PSISLOOCV Comparison
+# Compares which model is a good predictor
+loo_1 <- loo(ord_1)
+loo_2 <- loo(ord_2)
+loo_3 <- loo(ord_3)
+loo_4 <- loo(ord_4)
+
+loo_1
+loo_2
+loo_3
+loo_4
+```
+
+```{r}
+loo_compare(loo_1, loo_2, loo_3, loo_4)
+```
+
+
+```{r}
+# Posterior Prediction of Best Model
+post <- posterior_predict(ord_4)
+plot(loo(ord_4), label_points = TRUE)
+```
+
+
+```{r}
+# Visualize best model with loo
+pp_check(ord_4, plotfun = "loo_intervals")
+```
+
+```{r}
+mcmc_acf(ord_4, lags = 5)
+```
+
+```{r}
+mcmc_areas_ridges(ord_4, regex_pars = "^[^(]")
+```
+
+```{r}
+pairs(ord_4, regex_pars = "^[^pl]")
+```
+
+```{r}
+plot(marginal_effects(ord_4), points = TRUE)
+```
+
+```{r}
+vic_dets <- read.csv("Victims_Codes_Details.csv")
+```
+
+```{r}
+ord_5 <- brm(Victimario ~ 1 + Detalle_Victima, data = vic_dets, family = cumulative)
+ord_5
+```
+
+```{r}
+ord_6 <- brm(Victimario ~ 1 + Detalle_Victimario, data = vic_dets, family = cumulative)
+ord_6
+```
+
+```{r}
+ord_7 <- brm(Victima ~ 1 + Detalle_Victimario, data = vic_dets, family = cumulative)
+ord_7
+```
+
+```{r}
+ord_8 <- brm(Victima ~ 1 + Detalle_Victima, data = vic_dets, family = cumulative)
+ord_8
+```
+
+```{r}
+# PSISLOOCV Comparison
+# Compares which model is a good predictor
+loo_5 <- loo(ord_5)
+loo_6 <- loo(ord_6)
+loo_7 <- loo(ord_7)
+loo_8 <- loo(ord_8)
+
+loo_5
+loo_6
+loo_7
+loo_8
+```
+
+```{r}
+loo_compare(loo_5, loo_6)
+loo_compare(loo_7, loo_8)
+```
+
+```{r}
+# Posterior Prediction of Best Model
+post <- posterior_predict(ord_5)
+plot(loo(ord_5), label_points = TRUE)
+```
+
+
+```{r}
+# Visualize best model with loo
+pp_check(ord_5, plotfun = "loo_intervals")
+```
+
+```{r}
+mcmc_acf(ord_5, lags = 5)
+```
+
+```{r}
+mcmc_areas_ridges(ord_5, regex_pars = "^[^(]")
+```
+
+```{r}
+pairs(ord_5, regex_pars = "^[^pl]")
+```
+
+```{r}
+plot(marginal_effects(ord_5), points = TRUE)
+```
